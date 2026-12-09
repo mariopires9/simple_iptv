@@ -8,6 +8,7 @@ import type { Source } from '@/core/db';
 import { log } from '@/core/log';
 import { fetchStream, isNetError, isNetworkBlocked, shortenUrl } from '@/core/net';
 import { getCapabilities, type Capabilities } from '@/core/platform';
+import { rewritersForSource } from '@/core/session';
 import {
   InvalidServerUrlError,
   testConnection,
@@ -216,13 +217,16 @@ export async function runDiagnostics(
     liveStream = { outcome: 'offline' };
   } else {
     try {
+      // Match playback: diagnostics must probe through this list's personal proxy too.
+      const { playback } = await rewritersForSource(source);
       liveStream = await runLiveStreamTest(
         source,
         caps,
         {
           firstLiveChannel: deps.firstLiveChannel,
           readPassword: deps.readPassword,
-          probe: deps.probeStream,
+          probe: (url, probeSignal) =>
+            deps.probeStream(playback.rewrite(url, 'stream'), probeSignal),
         },
         signal,
       );
