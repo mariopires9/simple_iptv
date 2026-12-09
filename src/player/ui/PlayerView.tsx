@@ -805,6 +805,7 @@ export function PlayerView({
           onRetry={retry}
           onNext={isLive ? onNext : undefined}
           diagnosticsPath={DIAGNOSTICS_PATH}
+          rewriter={delegatingRewriter}
           {...(failureProbe ? { probe: failureProbe } : {})}
         />
       )}

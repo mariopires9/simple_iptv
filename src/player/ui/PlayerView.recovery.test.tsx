@@ -256,11 +256,12 @@ describe('PlayerView — error overlay actions (AC5, AC6)', () => {
     expect(screen.getByRole('link', { name: 'Connection diagnostics' })).toBeInTheDocument();
   });
 
-  it('other errors: no diagnostics link', async () => {
+  it('other errors: no diagnostics link, but VLC action is available', async () => {
     const t = renderPlayer({ descriptor: LIVE }, { router: true });
     await flush();
     fail(t, new PlaybackError({ kind: 'decode' }));
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Connection diagnostics' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open in VLC' })).toBeInTheDocument();
   });
 
   it('AC4: 403 → account/connections message', async () => {

@@ -16,12 +16,28 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { log } from '@/core/log';
 import { t } from '@/i18n';
+import { getCapabilities } from '@/core/platform';
+import type { UrlRewriter } from '@/core/net';
 import { StateView } from '@/ui/state';
 import { errorName } from '../errors';
 import type { AttemptProbe, ProbeSummary } from '../probe';
 import type { PlaybackError, StreamDescriptor } from '../types';
 import type { PlaybackErrorText } from './describePlaybackError';
 import { failureDetails, type AttemptCheck } from './failureDetails';
+
+/** Opens a stream in VLC: x-callback on iOS, or the VLC URI scheme elsewhere. */
+export function vlcStreamUrl(streamUrl: string, isIOS: boolean): string | undefined {
+  try {
+    const parsed = new URL(streamUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
+    if (!isIOS) return `vlc://${parsed.href}`;
+    const handoff = new URL('vlc-x-callback://x-callback-url/stream');
+    handoff.searchParams.set('url', parsed.href);
+    return handoff.href;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Height reserved for the player's top bar (back · title · live), which stays visible. */
 export const ERROR_OVERLAY_TOP_PX = 64;
@@ -68,6 +84,8 @@ export interface PlaybackErrorOverlayProps {
   onNext?: (() => void) | undefined;
   /** Where "Connection diagnostics" leads. */
   diagnosticsPath: string;
+  /** Rewrites the handoff URL through the list's personal proxy when configured. */
+  rewriter?: UrlRewriter;
   /** Tests: fake probe. */
   probe?: FailureProbe;
   /** Tests: clipboard. Default `navigator.clipboard.writeText`. */
@@ -88,6 +106,7 @@ export function PlaybackErrorOverlay({
   onRetry,
   onNext,
   diagnosticsPath,
+  rewriter,
   probe = defaultFailureProbe,
   writeClipboard = defaultWriteClipboard,
 }: PlaybackErrorOverlayProps) {
@@ -128,6 +147,10 @@ export function PlaybackErrorOverlay({
     })) ?? [];
   const details = failureDetails(error, checks);
   const summary = done?.summary;
+  const streamUrl =
+    rewriter?.rewrite(descriptor.url, descriptor.container === 'hls' ? 'playlist' : 'stream') ??
+    descriptor.url;
+  const vlcUrl = vlcStreamUrl(streamUrl, getCapabilities().isIOS);
   const showDiagnostics =
     text.action === 'diagnostics' || (summary !== undefined && summary.finding !== 'ok');
   const copyState = copied?.error === error ? copied : undefined;
@@ -170,6 +193,11 @@ export function PlaybackErrorOverlay({
               <Button variant="contained" onClick={onRetry}>
                 {t.state.actions.retry}
               </Button>
+              {vlcUrl !== undefined && (
+                <Button variant="outlined" component="a" href={vlcUrl}>
+                  {t.player.errors.actions.openVlc}
+                </Button>
+              )}
               {onNext && (
                 <Button variant="outlined" onClick={onNext}>
                   {t.player.controls.nextChannel}

@@ -104,6 +104,7 @@ export const player = {
     },
     actions: {
       diagnostics: 'Diagnóstico de ligação',
+      openVlc: 'Abrir no VLC',
     },
   },
   reconnecting: (attempt: number, max: number) =>

@@ -15,6 +15,7 @@ import {
   ERROR_OVERLAY_TOP_PX,
   PlaybackErrorOverlay,
   shouldProbe,
+  vlcStreamUrl,
   type FailureProbe,
 } from './PlaybackErrorOverlay';
 import { LIVE, flush, renderPlayer } from './test-utils/renderPlayer';
@@ -145,6 +146,42 @@ describe('failureDetails (A)', () => {
 });
 
 describe('PlaybackErrorOverlay', () => {
+  it('builds VLC handoffs for iOS and other platforms, rejecting non-HTTP URLs', () => {
+    const streamUrl = 'https://panel.example.test/live/user/pass/42.ts?token=a%2Fb';
+    const iosUrl = vlcStreamUrl(streamUrl, true);
+    expect(iosUrl).toBeDefined();
+    if (iosUrl === undefined) throw new Error('Expected an iOS VLC URL');
+    expect(new URL(iosUrl).searchParams.get('url')).toBe(streamUrl);
+    expect(vlcStreamUrl(streamUrl, false)).toBe(`vlc://${streamUrl}`);
+    expect(vlcStreamUrl('file:///tmp/channel.ts', false)).toBeUndefined();
+    expect(vlcStreamUrl('not a url', false)).toBeUndefined();
+  });
+
+  it('routes the VLC handoff through the same stream rewriter', () => {
+    const rewrite = vi.fn((url: string) => `https://proxy.example.test/${encodeURIComponent(url)}`);
+    render(
+      <MemoryRouter>
+        <ThemeProvider theme={theme}>
+          <PlaybackErrorOverlay
+            error={iphoneError()}
+            text={describePlaybackError(iphoneError(), { kind: 'live' })}
+            descriptor={DESCRIPTOR}
+            offline={false}
+            onRetry={vi.fn()}
+            diagnosticsPath="/settings/sources/diagnostics"
+            rewriter={{ rewrite }}
+            probe={() => new Promise(() => {})}
+          />
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: t.player.errors.actions.openVlc });
+    expect(rewrite).toHaveBeenCalledWith(DESCRIPTOR.url, 'stream');
+    expect(link.getAttribute('href')).toBe(
+      `vlc://https://proxy.example.test/${encodeURIComponent(DESCRIPTOR.url)}`,
+    );
+  });
+
   it('shows every attempt in Details (A)', () => {
     renderOverlay(iphoneError());
     const details = screen.getByText(/Attempts:/);

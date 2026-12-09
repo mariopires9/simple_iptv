@@ -113,6 +113,7 @@ export const player = {
     },
     actions: {
       diagnostics: 'Connection diagnostics',
+      openVlc: 'Open in VLC',
     },
   },
   /** Live: automatic reconnect after a network error. Arguments: attempt number and maximum. */
