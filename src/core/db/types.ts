@@ -398,6 +398,16 @@ export interface SettingsMap {
    */
   fullscreenOnLandscape: boolean;
   /**
+   * Show the player's "Open in VLC" action (PLY-08; Settings › Playback). Absent = on for phones
+   * and tablets, off on desktop.
+   */
+  showOpenInVlc: boolean;
+  /**
+   * On a touch phone turned to landscape, the open player covers the whole screen (CSS
+   * "pseudo-fullscreen", PLY-09; Settings › Playback). Absent = on.
+   */
+  immersiveOnRotate: boolean;
+  /**
    * Last global searches, most recent first (SCH-02, max. 10). Untrusted on read: owned and
    * validated by features/search.
    */
@@ -429,6 +439,11 @@ export interface SettingsMap {
    * restricted category keys. Untrusted on read: owned and validated by core/session.
    */
   parentalControl: unknown;
+  /**
+   * Learned live format per channel (PLY-07): channel keys and 'ts' | 'hls', never URLs.
+   * Untrusted on read: owned and validated by core/session (liveFormatMemory).
+   */
+  liveFormatMemory: unknown;
 }
 
 export type SettingsKey = keyof SettingsMap;
