@@ -6,6 +6,7 @@ import Forward10Rounded from '@mui/icons-material/Forward10Rounded';
 import FullscreenExitRounded from '@mui/icons-material/FullscreenExitRounded';
 import FullscreenRounded from '@mui/icons-material/FullscreenRounded';
 import ListRounded from '@mui/icons-material/ListRounded';
+import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import PauseRounded from '@mui/icons-material/PauseRounded';
 import PictureInPictureAltRounded from '@mui/icons-material/PictureInPictureAltRounded';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
@@ -40,6 +41,8 @@ export interface PlayerControlsProps {
   visible: boolean;
   /** Only the top bar (back + title) is shown, e.g. under the error overlay. */
   minimal?: boolean;
+  /** PLY-09: the player covers the viewport; the bars keep clear of the notch and home bar. */
+  immersive?: boolean;
   paused: boolean;
   muted: boolean;
   volume: number;
@@ -67,6 +70,8 @@ export interface PlayerControlsProps {
   onClose?: (() => void) | undefined;
   /** PLY-05: the audio/subtitle track menu, when the stream has a choice. */
   trackMenu?: ReactNode;
+  /** PLY-08: "Open in VLC"; omitted when the setting hides it. */
+  onOpenInVlc?: (() => void) | undefined;
 }
 
 const scrim = (theme: Theme) => alpha(theme.palette.common.black, 0.55);
@@ -143,6 +148,7 @@ export function PlayerControls({
   kind,
   visible,
   minimal = false,
+  immersive = false,
   paused,
   muted,
   volume,
@@ -164,6 +170,7 @@ export function PlayerControls({
   pictureInPicture = false,
   onClose,
   trackMenu,
+  onOpenInVlc,
 }: PlayerControlsProps) {
   const c = t.player.controls;
   const isLive = kind === 'live';
@@ -186,6 +193,12 @@ export function PlayerControls({
           theme.transitions.create('opacity', { duration: theme.transitions.duration.short }),
         // Hidden controls still reveal themselves when they receive keyboard focus.
         '&:focus-within': { opacity: 1 },
+        ...(immersive && {
+          pt: 'env(safe-area-inset-top)',
+          pr: 'env(safe-area-inset-right)',
+          pb: 'env(safe-area-inset-bottom)',
+          pl: 'env(safe-area-inset-left)',
+        }),
       }}
     >
       {/* Top: back · title · live indicator */}
@@ -292,6 +305,11 @@ export function PlayerControls({
                 </Control>
               )}
               {trackMenu}
+              {onOpenInVlc && (
+                <Control label={t.player.external.openInVlc} onClick={onOpenInVlc}>
+                  <OpenInNewRounded />
+                </Control>
+              )}
               {onTogglePictureInPicture && (
                 <Control
                   label={pictureInPicture ? c.exitPictureInPicture : c.pictureInPicture}

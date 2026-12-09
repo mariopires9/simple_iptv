@@ -30,6 +30,12 @@ export const settings = {
     fullscreenOnLandscape: 'Fullscreen in landscape',
     fullscreenOnLandscapeHint:
       'On phones and tablets, turning the device sideways during playback offers fullscreen',
+    immersiveOnRotate: 'Full screen when rotating',
+    immersiveOnRotateHint:
+      'On phones, turning the device sideways makes the open player fill the screen, without a tap',
+    showOpenInVlc: "Show 'Open in VLC'",
+    showOpenInVlcHint:
+      "Adds a player button that opens the channel, movie or episode in the VLC app, for streams this browser can't play",
     playLastChannel: 'Play the last channel on open',
     playLastChannelHint: 'When Live TV opens, the channel you watched last starts playing',
     hideProtected: 'Hide protected content',
@@ -42,6 +48,13 @@ export const settings = {
     liveFormatNoList: 'Add an Xtream Codes list to choose its live format.',
     liveFormats: { auto: 'Auto', ts: 'MPEG-TS', m3u8: 'HLS' },
     saveError: 'The setting could not be saved. Try again.',
+    /** PLY-07: the live format learned per channel. */
+    resetLearned: 'Reset learned formats',
+    resetLearnedHint: (list: string) =>
+      `The app remembers which format each channel of ${list} played in and tries it first next time. Reset to start again from the preferred format.`,
+    resetLearnedNoList: 'Add a list to use the formats learned per channel.',
+    resetLearnedDone: 'Learned formats reset.',
+    resetLearnedError: 'The learned formats could not be reset. Try again.',
   },
   /** PRX-01: the personal proxy (a relay the user runs on their own computer, ADR-010). */
   proxy: {
@@ -109,6 +122,48 @@ export const settings = {
     usageUnknown: 'This browser does not report the space used.',
     iosInstall:
       'Install the app to prevent Safari from deleting your data after 7 days without use',
+    /** STO-01: what is stored, per list and for the whole app. */
+    breakdown: {
+      title: 'What is stored',
+      loading: 'Measuring the stored data…',
+      failed: 'The stored data could not be measured.',
+      note: 'Sizes are estimates.',
+      about: (size: string) => `about ${size}`,
+      noLists: 'No lists on this device.',
+      catalogue: 'Catalogue',
+      catalogueCounts: (live: string, movies: string, series: string, episodes: string) =>
+        `${live} channels · ${movies} movies · ${series} series · ${episodes} with episodes`,
+      search: 'Search index',
+      guide: 'Guide',
+      appTitle: 'App',
+      appFiles: 'App files',
+      appFilesHint: 'Needed to open the app offline. Never cleared.',
+      otherCaches: 'Other cached files',
+      images:
+        'Logos and posters are kept in the browser’s own cache, which the app cannot measure or clear.',
+    },
+    /** STO-01: "Clear cached data". */
+    clear: {
+      action: 'Clear cached data',
+      title: 'Clear cached data',
+      message:
+        'Your lists, settings, favorites and history are kept. A list update in progress is stopped first.',
+      size: (size: string) => `about ${size}`,
+      guide: 'Guide',
+      guideHint: 'Filled again on the next guide update.',
+      search: 'Search indexes',
+      searchHint: 'Rebuilt on the next sync or the first search.',
+      otherCaches: 'Other cached files',
+      otherCachesHint: 'Nothing else to do.',
+      catalogue: 'Lists’ catalogue',
+      catalogueHint: 'Each selected list must sync again. The app restarts on My lists.',
+      allLists: 'All lists',
+      fileListHint: 'Local file: it must be picked again to sync.',
+      confirm: 'Clear',
+      clearing: 'Clearing cached data…',
+      done: 'Cached data cleared.',
+      failed: 'Some data could not be cleared. You can try again.',
+    },
   },
   privacy: {
     title: 'Privacy and data',

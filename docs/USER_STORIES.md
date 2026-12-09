@@ -339,6 +339,51 @@ Dependencies `Done`; verifiable AC; expected files/areas listed; questions resol
 - **Tests:** controller attempts list; probe with a fake fetch (redirect to http, opaque redirect, http segments, HEVC CODECS, HEVC in the PMT, timeout, cancellation); overlay component (details, copy, cause, layout styles); live stream check, run and screen (report masked).
 - **Not claimed:** it does not fix playback; probe behaviour on real devices (Safari `no-cors`/opaque redirects) is not measured yet.
 
+### PLY-07 — Automatic live format per channel
+- **Priority:** Should · **Effort:** 3 · **Value:** High
+- **Origin:** owner request (2026-10-30): "streams don't all play in the same format; can't the app choose automatically?"; owner report (2026-10-30): iPhone, Xtream list through the personal proxy, `auto`: some channels show green/corrupted frames, then stop a little later without an error (they play in VLC).
+- **Story:** As a user, I want each live channel to start in the format that works for it on my device, and a stream that silently stops to recover, so that I do not have to pick a format per list or watch a frozen picture.
+- **AC:**
+  1. Given a live channel whose candidate (TS or HLS) actually started (first frame), Then `{ channel, device class } → container` is remembered (in memory, saved debounced in the `liveFormatMemory` setting, channel keys only — never URLs; ≤ 5 000 entries, least recently learned evicted; validated on read, corrupt → ignored); the next play of that channel on the same device class puts it first, with the other as fallback. If it fails and the fallback starts, the memory is updated. No extra wait on the play path beyond an in-memory lookup.
+  2. Given an Xtream list with the `m3u8` preference, Then HLS goes first with TS as fallback (only when MSE/MMS can play TS). Given an M3U entry on an Xtream-style live path (`/live/<user>/<pass>/<id>.<ext>` or `/<user>/<pass>/<id>.<ext>`) ending in `.ts` or `.m3u8`, Then the same URL with the other extension is the fallback. Other M3U URLs with a real extension are unchanged (no invented URLs).
+  3. Precedence: learned (this device class) → explicit list preference / M3U extension → `auto`. Documented in `resolveStream.ts` and docs/ARCHITECTURE.md §6.2.
+  4. Given Settings › Playback, Then "Reset learned formats" forgets the active list's learned formats; changing the list's live format and removing the list forget them too; "Delete all data" clears them.
+  5. Given `auto` on a native-HLS device (iPhone: ManagedMediaSource without MSE; Safari), Then HLS goes first, played by the native player, with TS as fallback; on MSE devices (desktop, Android Chrome) TS stays first. A format learned on one device class never reorders another.
+  6. Given a live candidate that started and then makes no progress for 10 s while playing, with no error, Then it is treated as a failure of that candidate: the fallback is tried (and learned if it starts), or — with none left — the PLY-04 reconnects follow; never a frozen player.
+  7. Given the personal proxy (`proxy/`), Then `upstream.idleTimeoutMs` only closes a stream when the provider sends nothing while the client reads; a client that stops reading (backpressure: ManagedMediaSource `endstreaming`, Safari buffering ahead) keeps the connection while its socket is open.
+- **Dependencies:** PLY-01, PLY-04, LIV-02, PRX-01.
+- **Tests:** memory reorders candidates and is per device class; failure updates memory; `m3u8` preference gets the TS fallback; Xtream-style M3U `.ts` ↔ `.m3u8`; non-Xtream M3U unchanged; reset clears; corrupt memory ignored; `auto` on native-HLS devices; PlayerView `onStarted` and stall watchdog; controller `reportStall`; proxy backpressure vs upstream silence.
+- **Not claimed:** that native HLS removes the green frames or stalls on iPhone — not measured on a device yet (unit tests only).
+
+### PLY-08 — Open in an external player (VLC)
+- **Priority:** Should · **Effort:** 2 · **Value:** High
+- **Origin:** owner request (2026-10-30): on an iPhone, some channels of an Xtream list (through the personal proxy) show green frames in TS (mpegts.js/ManagedMediaSource) and audio without video in native HLS — most likely a codec WebKit cannot decode (HEVC in TS, H.264 10-bit/4:2:2 or MPEG-2). The same channels play in VLC. A web app cannot embed VLC, so it hands the stream off.
+- **Story:** As a user whose channel, movie or episode does not play in the browser, I want one tap to open it in VLC, so that I can still watch it.
+- **AC:**
+  1. Given a live channel, movie or episode playing (or failed), Then "Open in VLC" is offered in the player controls and in the playback error overlay. Strings en + pt-PT.
+  2. Given the hand-off, Then VLC receives the **direct** stream URL (never the personal-proxy one): for Xtream live the `.ts` URL (whatever format plays in the app); for VOD the container URL.
+  3. Given iOS/iPadOS, Then the app opens `vlc-x-callback://x-callback-url/stream?url=<encoded URL>`; given Android, Then `intent://<URL without scheme>#Intent;scheme=<http|https>;package=org.videolan.vlc;type=video/*;S.title=<name>;end` (Android opens the Play Store when VLC is missing); given desktop, Then a one-entry `.m3u` (`#EXTM3U`, `#EXTINF:-1,<name>`, URL) named after the item (sanitized) is downloaded through a Blob object URL (revoked) with a hint to open it with VLC. On iOS, if the page is still visible ~2 s later, Then "VLC didn't open — install VLC from the App Store" is shown.
+  4. Given the hand-off, Then the in-app player is stopped first (the provider may allow one connection), with "Play here" to resume in the app.
+  5. Given the URL carries the provider credentials, Then it is never logged, the hand-off happens only on an explicit tap, and the desktop hint says the file contains the list password and must not be shared (SECURITY.md §1).
+  6. Given Settings › Playback, Then a "Show 'Open in VLC'" toggle (one settings key), default on for iOS/Android and off on desktop.
+- **Dependencies:** PLY-02, PLY-04.
+- **Tests:** link builders per platform (encoding), `.m3u` content and file name, direct-not-proxy URL (Xtream live `.ts`), player stopped before the hand-off, iOS "didn't open" notice, toggle default and stored value.
+- **Not claimed:** the VLC hand-off has not been verified on a real iPhone, Android device or desktop VLC yet (DEP-02); the iOS "didn't open" check is a heuristic (page still visible after 2 s).
+
+### PLY-09 — Immersive player in landscape
+- **Priority:** Should · **Effort:** 2 · **Value:** High
+- **Origin:** owner report (2026-11-02): on an iPhone, rotating the phone does not put the player in full screen right away. Browsers only allow the Fullscreen API from a user gesture (a rotation is not one) and iOS Safari only has the system video player, so the app uses a CSS "pseudo-fullscreen".
+- **Story:** As a phone user, I want the open player to fill the screen as soon as I turn the phone sideways, so that I can watch without an extra tap.
+- **AC:**
+  1. Given a touch device (coarse pointer) in landscape with a short viewport (`(pointer: coarse) and (orientation: landscape) and (max-height: 600px)`) and a live channel, movie or episode open, Then the player region covers the whole viewport (`position: fixed; inset: 0`, `100dvw`/`100dvh`, black background, video `object-fit: contain`, controls padded by `env(safe-area-inset-*)`), the app's top bar, bottom bar, rail and the rest of the page are hidden, and the controls auto-hide as in fullscreen. Back in portrait, Then the normal layout returns without a jump, keeping playback, position and focus.
+  2. Given a rotation, Then no playback, reload or engine restart starts; the fullscreen button still works, and real fullscreen from a tap (incl. the PLY-03 "Tap for fullscreen" prompt) is unchanged.
+  3. Given Settings › Playback, Then a "Full screen when rotating" toggle (en + pt-PT, one settings key `immersiveOnRotate`), default on.
+  4. Given a desktop or tablet (fine pointer or tall viewport), Then nothing changes.
+  5. Given the immersive mode, Then the player keeps its role and name and nothing hidden stays focusable (`inert` + `aria-hidden` on everything outside the player).
+- **Dependencies:** PLY-02, PLY-03, UX-04.
+- **Tests:** media-query mocks (immersive on/off, rotation back keeps the same elements and controller calls, attributes restored), auto-hide while immersive, fullscreen button while immersive, setting default/stored value, desktop unchanged; E2E on `chromium-mobile` with a landscape viewport.
+- **Not claimed:** not verified on a real iPhone or Android device yet; the optional Android "first tap requests real fullscreen + orientation lock" was not implemented (the PLY-03 prompt already offers it).
+
 ---
 
 ## E4 — Live TV
@@ -707,6 +752,31 @@ Dependencies `Done`; verifiable AC; expected files/areas listed; questions resol
 - **Dependencies:** SRC-04, VOD-04, UX-04.
 - **Tests:** unit (protection rule, import flag, sort/search/pager filtering, Home data); component (badges, disabled Play, hidden items, setting).
 - **Risks:** filtering paged Live categories needs one read of the category's keys when the setting is on (M3U lists only; Xtream items are never flagged).
+
+### STO-01 — Storage breakdown and "Clear cached data"
+- **Priority:** Should · **Effort:** 3 · **Value:** Medium
+- **Story:** As a user whose device shows hundreds of MB used by the app, I want to see what takes the space and free what can be fetched again, without losing my lists or settings.
+- **Context:** owner request (2026-11-02): an iPhone shows "Espaço utilizado 509,4 MB" in Settings › Storage.
+- **AC:**
+  1. Given Settings › Storage, Then a breakdown per list (catalogue: channels/movies/series/episodes; search index; guide) plus the app files (precache) is shown. Sizes are estimates (row counts × sampled average JSON size; Cache Storage from `content-length` or the body size), labelled "about"; computing never blocks the UI (idle chunks, spinner, cancelled on unmount). Logos/posters are not cached by the app (ARCHITECTURE.md §7: browser HTTP cache only), so the screen says they cannot be measured or cleared here; any other Cache Storage cache of this app is shown and clearable as "Other cached files".
+  2. Given "Clear cached data", Then a dialog with checkboxes, each with its estimated size and consequence: Guide (filled again on the next guide update), Search indexes (rebuilt on the next sync / first search), Other cached files (only when present), Lists' catalogue (per list or all; each must sync again). Default: guide + search (+ other cached files), no catalogue.
+  3. Never removed: lists and their vault secrets, settings (personal proxy and token, master password, parental PIN, playback preferences, learned live formats), favorites, history, the app-shell precache.
+  4. Given a list's catalogue cleared, Then its sync state is reset ("never synced"), it is queued for a sync and the app restarts on My lists (same path as a backup import); favorites/history keep their item keys and work again after the re-sync.
+  5. Given a sync, guide import or index build in progress, Then the data worker is stopped first (as "Delete all data" does); IndexedDB writes are per-transaction, so nothing is half-written.
+  6. Given the strings, Then they exist in en and pt-PT; the dialog is accessible (labelled, hints as descriptions); the "Space used" total and the breakdown refresh after clearing.
+- **Dependencies:** PWA-05, SRC-10, EXP-01.
+- **Tests:** unit (what each option removes and keeps, sync-state reset, worker stopped first, cache sizes, abort); component (estimates shown, defaults, restart, refreshed total, failure + retry).
+
+### UX-08 — Collapsible Settings sections
+- **Priority:** Should · **Effort:** 1 · **Value:** Medium
+- **Story:** As a user, I want the Settings page to show less at once, so I can find the section I need without scrolling through every option.
+- **Context:** owner request (2026-11-02): "less information on the Settings page, or the possibility to hide sections".
+- **AC:**
+  1. Given Settings, Then every section shows only its heading, collapsed by default; the heading is a button (`aria-expanded`, `aria-controls`) inside the `h2`, and the section stays a labelled region.
+  2. Given a section expanded or collapsed, Then the choice is remembered on this device (`simple-iptv:` localStorage key, removed by "Delete all data"); storage unavailable → the choice lasts for the visit.
+  3. Given a section rendered outside the Settings screen, Then it is always expanded.
+- **Dependencies:** UX-04.
+- **Tests:** component (collapsed by default, expand/collapse, remembered); e2e helpers expand sections before using them.
 
 ---
 

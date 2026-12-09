@@ -1,3 +1,4 @@
+import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormHelperText from '@mui/material/FormHelperText';
@@ -14,10 +15,13 @@ import { useToast } from '@/ui/state';
 import {
   LIVE_FORMATS,
   loadPlaybackSettings,
+  resetLearnedLiveFormats,
   saveFullscreenOnLandscape,
   saveHideProtectedContent,
+  saveImmersiveOnRotate,
   saveLiveFormat,
   savePlayLastChannelOnOpen,
+  saveShowOpenInVlc,
   type PlaybackSettings,
 } from '../playbackSettings';
 import { SettingsSection } from '../SettingsSection';
@@ -68,6 +72,14 @@ const FULLSCREEN: SettingField<boolean> = {
   get: (s) => s.fullscreenOnLandscape,
   set: (s, fullscreenOnLandscape) => ({ ...s, fullscreenOnLandscape }),
 };
+const IMMERSIVE: SettingField<boolean> = {
+  get: (s) => s.immersiveOnRotate,
+  set: (s, immersiveOnRotate) => ({ ...s, immersiveOnRotate }),
+};
+const SHOW_VLC: SettingField<boolean> = {
+  get: (s) => s.showOpenInVlc,
+  set: (s, showOpenInVlc) => ({ ...s, showOpenInVlc }),
+};
 const PLAY_LAST: SettingField<boolean> = {
   get: (s) => s.playLastChannelOnOpen,
   set: (s, playLastChannelOnOpen) => ({ ...s, playLastChannelOnOpen }),
@@ -87,7 +99,9 @@ export function PlaybackSection() {
   const text = t.settings.playback;
   const toast = useToast();
   const formatLabelId = useId();
+  const resetHintId = useId();
   const [settings, setSettings] = useState<PlaybackSettings>();
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -139,6 +153,18 @@ export function PlaybackSection() {
           }
         />
         <SwitchRow
+          label={text.immersiveOnRotate}
+          hint={text.immersiveOnRotateHint}
+          checked={settings.immersiveOnRotate}
+          onChange={(checked) => change(IMMERSIVE, checked, () => saveImmersiveOnRotate(checked))}
+        />
+        <SwitchRow
+          label={text.showOpenInVlc}
+          hint={text.showOpenInVlcHint}
+          checked={settings.showOpenInVlc}
+          onChange={(checked) => change(SHOW_VLC, checked, () => saveShowOpenInVlc(checked))}
+        />
+        <SwitchRow
           label={text.playLastChannel}
           hint={text.playLastChannelHint}
           checked={settings.playLastChannelOnOpen}
@@ -177,6 +203,31 @@ export function PlaybackSection() {
           </RadioGroup>
           <FormHelperText sx={{ mx: 0 }}>{formatHint}</FormHelperText>
         </FormControl>
+        <div>
+          <Button
+            variant="outlined"
+            disabled={!list || resetting}
+            aria-describedby={resetHintId}
+            onClick={() => {
+              if (!list) return;
+              setResetting(true);
+              resetLearnedLiveFormats(list.id)
+                .then(
+                  () => toast.show({ message: text.resetLearnedDone, severity: 'success' }),
+                  (error: unknown) => {
+                    log.warn('settings: the learned formats could not be reset', { error });
+                    toast.show({ message: text.resetLearnedError, severity: 'error' });
+                  },
+                )
+                .finally(() => setResetting(false));
+            }}
+          >
+            {text.resetLearned}
+          </Button>
+          <FormHelperText id={resetHintId} sx={{ mx: 0 }}>
+            {list ? text.resetLearnedHint(list.name) : text.resetLearnedNoList}
+          </FormHelperText>
+        </div>
       </Stack>
     </SettingsSection>
   );
