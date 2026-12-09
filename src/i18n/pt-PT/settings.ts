@@ -29,6 +29,12 @@ export const settings = {
     fullscreenOnLandscape: 'Ecrã inteiro na horizontal',
     fullscreenOnLandscapeHint:
       'Em telemóveis e tablets, rodar o dispositivo durante a reprodução sugere o ecrã inteiro',
+    immersiveOnRotate: 'Ecrã inteiro ao rodar',
+    immersiveOnRotateHint:
+      'Em telemóveis, rodar o dispositivo para a horizontal faz o leitor aberto ocupar o ecrã todo, sem tocar',
+    showOpenInVlc: "Mostrar 'Abrir no VLC'",
+    showOpenInVlcHint:
+      'Acrescenta ao leitor um botão que abre o canal, filme ou episódio na app VLC, para emissões que este browser não consegue reproduzir',
     playLastChannel: 'Reproduzir o último canal ao abrir',
     playLastChannelHint: 'Quando a TV em direto abre, começa o último canal que viu',
     hideProtected: 'Ocultar conteúdo protegido',
@@ -41,6 +47,12 @@ export const settings = {
     liveFormatNoList: 'Adicione uma lista Xtream Codes para escolher o formato em direto.',
     liveFormats: { auto: 'Automático', ts: 'MPEG-TS', m3u8: 'HLS' },
     saveError: 'Não foi possível guardar a definição. Tente novamente.',
+    resetLearned: 'Repor formatos aprendidos',
+    resetLearnedHint: (list: string) =>
+      `A aplicação memoriza o formato em que cada canal de ${list} foi reproduzido e tenta-o primeiro da próxima vez. Reponha para recomeçar a partir do formato preferido.`,
+    resetLearnedNoList: 'Adicione uma lista para usar os formatos aprendidos por canal.',
+    resetLearnedDone: 'Formatos aprendidos repostos.',
+    resetLearnedError: 'Não foi possível repor os formatos aprendidos. Tente novamente.',
   },
   proxy: {
     intro:
@@ -110,6 +122,47 @@ export const settings = {
     usageUnknown: 'Este navegador não indica o espaço utilizado.',
     iosInstall:
       'Instale a aplicação para evitar que o Safari apague os seus dados após 7 dias sem utilização',
+    breakdown: {
+      title: 'O que está guardado',
+      loading: 'A medir os dados guardados…',
+      failed: 'Não foi possível medir os dados guardados.',
+      note: 'Os tamanhos são estimativas.',
+      about: (size: string) => `cerca de ${size}`,
+      noLists: 'Não há listas neste dispositivo.',
+      catalogue: 'Catálogo',
+      catalogueCounts: (live: string, movies: string, series: string, episodes: string) =>
+        `${live} canais · ${movies} filmes · ${series} séries · ${episodes} com episódios`,
+      search: 'Índice de pesquisa',
+      guide: 'Guia',
+      appTitle: 'Aplicação',
+      appFiles: 'Ficheiros da aplicação',
+      appFilesHint: 'Necessários para abrir a aplicação sem rede. Nunca são limpos.',
+      otherCaches: 'Outros ficheiros em cache',
+      images:
+        'Os logótipos e capas ficam na cache do próprio navegador, que a aplicação não consegue medir nem limpar.',
+    },
+    clear: {
+      action: 'Limpar dados em cache',
+      title: 'Limpar dados em cache',
+      message:
+        'As suas listas, definições, favoritos e histórico são mantidos. Uma atualização de lista em curso é parada primeiro.',
+      size: (size: string) => `cerca de ${size}`,
+      guide: 'Guia',
+      guideHint: 'Volta a ser preenchido na próxima atualização do guia.',
+      search: 'Índices de pesquisa',
+      searchHint: 'Reconstruídos na próxima sincronização ou na primeira pesquisa.',
+      otherCaches: 'Outros ficheiros em cache',
+      otherCachesHint: 'Não é preciso fazer mais nada.',
+      catalogue: 'Catálogo das listas',
+      catalogueHint:
+        'Cada lista selecionada tem de sincronizar novamente. A aplicação reinicia em As minhas listas.',
+      allLists: 'Todas as listas',
+      fileListHint: 'Ficheiro local: tem de ser escolhido novamente para sincronizar.',
+      confirm: 'Limpar',
+      clearing: 'A limpar os dados em cache…',
+      done: 'Dados em cache limpos.',
+      failed: 'Não foi possível limpar alguns dados. Pode tentar novamente.',
+    },
   },
   privacy: {
     title: 'Privacidade e dados',
